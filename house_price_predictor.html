@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>California House Price Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0c0f1a;
+    --surface: #141824;
+    --surface2: #1c2235;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0f2ff;
+    --muted: #7a849f;
+    --accent: #4f7cff;
+    --accent2: #7c5cfc;
+    --gold: #f5b944;
+    --success: #3dd68c;
+    --danger: #ff6b6b;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background orbs */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 10% 20%, rgba(79,124,255,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 500px 400px at 90% 80%, rgba(124,92,252,0.10) 0%, transparent 70%),
+      radial-gradient(ellipse 400px 300px at 60% 10%, rgba(245,185,68,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .page { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* Header */
+  .hero { text-align: center; padding: 3.5rem 0 2.5rem; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(79,124,255,0.12); border: 1px solid rgba(79,124,255,0.3);
+    color: #a0b8ff; font-size: 12px; font-weight: 500; letter-spacing: 0.08em;
+    padding: 6px 16px; border-radius: 100px; margin-bottom: 1.5rem;
+    text-transform: uppercase;
+  }
+  .hero-badge .dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 400; line-height: 1.15;
+    background: linear-gradient(135deg, #f0f2ff 0%, #a0b8ff 50%, #c4b5fd 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1rem;
+  }
+  .hero-sub { color: var(--muted); font-size: 1rem; font-weight: 300; max-width: 480px; margin: 0 auto; line-height: 1.7; }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .card-header h2 { font-size: 15px; font-weight: 500; color: var(--text); }
+  .card-header p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Form grid */
+  .form-grid {
+    padding: 1.75rem 2rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } .hero h1 { font-size: 1.8rem; } }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  label span { color: var(--danger); margin-left: 2px; }
+
+  .input-wrap { position: relative; }
+  input, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  input:hover, select:hover { border-color: rgba(255,255,255,0.2); }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,124,255,0.15); }
+  input::placeholder { color: var(--muted); }
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+  select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%237a849f' stroke-width='2' stroke-linecap='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+  select option { background: #1c2235; }
+
+  .hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* Submit button */
+  .submit-wrap { padding: 0 2rem 2rem; }
+  .btn-predict {
+    width: 100%; padding: 15px 24px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    border: none; border-radius: 12px;
+    color: #fff; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+    cursor: pointer; letter-spacing: 0.01em;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    position: relative; overflow: hidden;
+  }
+  .btn-predict:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(79,124,255,0.35); }
+  .btn-predict:active { transform: translateY(0); }
+  .btn-predict:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  .btn-predict .btn-icon { font-size: 18px; }
+
+  /* Spinner */
+  .spinner {
+    width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,0.3);
+    border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Result panel */
+  .result-panel {
+    margin-top: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    display: none;
+    animation: slideUp 0.4s ease;
+  }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .result-panel.visible { display: block; }
+
+  .result-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 0.5rem; }
+  .result-price {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.2rem, 6vw, 3.5rem);
+    font-weight: 400;
+    background: linear-gradient(135deg, var(--gold) 0%, #ff9f43 60%, #ff6b9d 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    line-height: 1.1; margin-bottom: 1rem;
+  }
+
+  .result-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 1.5rem; }
+  .meta-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .meta-chip .chip-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .meta-chip .chip-val { font-size: 14px; font-weight: 500; color: var(--text); }
+
+  /* Error state */
+  .error-msg {
+    background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.3);
+    border-radius: 10px; padding: 12px 16px;
+    color: var(--danger); font-size: 13px; margin-top: 1rem; display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  /* Info sections */
+  .info-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+  @media (max-width: 600px) { .info-row { grid-template-columns: 1fr; } }
+  .info-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem 1.5rem;
+  }
+  .info-card h3 { font-size: 13px; font-weight: 500; margin-bottom: 0.75rem; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .info-card ul { list-style: none; }
+  .info-card li { font-size: 12px; color: var(--muted); padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+  .info-card li:last-child { border: none; }
+  .info-card li strong { color: var(--text); }
+
+  .backend-note {
+    background: rgba(245,185,68,0.07); border: 1px solid rgba(245,185,68,0.2);
+    border-radius: 12px; padding: 1rem 1.25rem;
+    font-size: 12px; color: #c9a84c; margin-top: 1.5rem; line-height: 1.7;
+  }
+  .backend-note strong { color: var(--gold); }
+
+  footer { text-align: center; padding: 2rem 0 0; color: var(--muted); font-size: 12px; }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hero">
+    <div class="hero-badge">
+      <div class="dot"></div>
+      California Housing · ML Predictor
+    </div>
+    <h1>House Price<br/><em>Prediction</em> Engine</h1>
+    <p class="hero-sub">Powered by HistGradientBoostingRegressor trained on 20,000+ California housing records.</p>
+  </div>
+
+  <!-- Input form -->
+  <div class="card">
+    <div class="card-header">
+      <div class="section-icon" style="background:rgba(79,124,255,0.15);">📍</div>
+      <div>
+        <h2>Location Details</h2>
+        <p>Geographic coordinates &amp; proximity to ocean</p>
+      </div>
+    </div>
+    <div class="form-grid" style="border-bottom: 1px solid var(--border);">
+      <div class="field">
+        <label>Longitude <span>*</span></label>
+        <input type="number" id="longitude" placeholder="-122.23" step="0.001" value="-122.230"/>
+        <p class="hint">California range: −124.5 to −114.1</p>
+      </div>
+      <div class="field">
+        <label>Latitude <span>*</span></label>
+        <input type="number" id="latitude" placeholder="37.88" step="0.001" value="37.880"/>
+        <p class="hint">California range: 32.5 to 42.0</p>
+      </div>
+      <div class="field full">
+        <label>Ocean Proximity <span>*</span></label>
+        <select id="ocean_proximity">
+          <option value="NEAR BAY">Near Bay</option>
+          <option value="<1H OCEAN">&lt;1H Ocean</option>
+          <option value="INLAND">Inland</option>
+          <option value="NEAR OCEAN">Near Ocean</option>
+          <option value="ISLAND">Island</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card-header" style="border-top: none;">
+      <div class="section-icon" style="background:rgba(124,92,252,0.15);">🏠</div>
+      <div>
+        <h2>Housing Details</h2>
+        <p>Block-level aggregate statistics</p>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Housing Median Age</label>
+        <input type="number" id="housing_median_age" placeholder="41" min="1" max="52" value="41"/>
+        <p class="hint">Years (1–52)</p>
+      </div>
+      <div class="field">
+        <label>Median Income <span>*</span></label>
+        <input type="number" id="median_income" placeholder="8.3252" step="0.0001" value="8.3252"/>
+        <p class="hint">In $10,000s (e.g. 8.3 = $83,000)</p>
+      </div>
+      <div class="field">
+        <label>Total Rooms</label>
+        <input type="number" id="total_rooms" placeholder="880" min="1" value="880"/>
+        <p class="hint">Total rooms in the block</p>
+      </div>
+      <div class="field">
+        <label>Total Bedrooms</label>
+        <input type="number" id="total_bedrooms" placeholder="129" min="1" value="129"/>
+        <p class="hint">Leave blank to auto-impute</p>
+      </div>
+      <div class="field">
+        <label>Population</label>
+        <input type="number" id="population" placeholder="322" min="1" value="322"/>
+        <p class="hint">People in the block</p>
+      </div>
+      <div class="field">
+        <label>Households</label>
+        <input type="number" id="households" placeholder="126" min="1" value="126"/>
+        <p class="hint">Households in the block</p>
+      </div>
+    </div>
+
+    <div class="submit-wrap">
+      <button class="btn-predict" id="predictBtn" onclick="predict()">
+        <span class="btn-icon">✦</span>
+        <span id="btnText">Predict House Price</span>
+      </button>
+      <div class="error-msg" id="errorMsg"></div>
+    </div>
+  </div>
+
+  <!-- Result panel -->
+  <div class="result-panel" id="resultPanel">
+    <div class="result-label">Estimated Median House Value</div>
+    <div class="result-price" id="resultPrice">$437,627</div>
+    <div style="font-size: 13px; color: var(--muted); line-height: 1.6;">
+      This prediction is based on the HistGradientBoosting model trained on California's 1990 census housing data. 
+      Values represent the <strong style="color:var(--text)">median block-level home price</strong>.
+    </div>
+    <div class="result-meta" id="resultMeta"></div>
+  </div>
+
+  <!-- Info cards -->
+  <div class="info-row">
+    <div class="info-card">
+      <h3>📊 Model Performance</h3>
+      <ul>
+        <li><span>Algorithm</span><strong>HistGradientBoosting</strong></li>
+        <li><span>Training samples</span><strong>16,512</strong></li>
+        <li><span>Test R² Score</span><strong>~0.84</strong></li>
+        <li><span>Dataset</span><strong>CA Housing 1990</strong></li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3>🎯 Key Predictors</h3>
+      <ul>
+        <li><span>Median income</span><strong>Strongest</strong></li>
+        <li><span>Location (lat/lng)</span><strong>Very strong</strong></li>
+        <li><span>Ocean proximity</span><strong>Strong</strong></li>
+        <li><span>Housing age</span><strong>Moderate</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="backend-note">
+    <strong>⚡ Backend Setup:</strong> This frontend calls your Flask API at <code>http://localhost:5000/predict</code>.
+    Run <code>python app.py</code> in the same folder as <code>housing.csv</code> to start the prediction server.
+    The model trains automatically on startup (~5 seconds).
+  </div>
+
+  <footer>
+    Built for ML Project Presentation &nbsp;·&nbsp; California Housing Dataset · 
+    <a href="https://www.kaggle.com/datasets/camnugent/california-housing-prices" target="_blank">Kaggle source</a>
+  </footer>
+</div>
+
+<script>
+const API_URL = 'http://localhost:5000/predict';
+
+async function predict() {
+  const btn = document.getElementById('predictBtn');
+  const btnText = document.getElementById('btnText');
+  const errorMsg = document.getElementById('errorMsg');
+  const resultPanel = document.getElementById('resultPanel');
+
+  errorMsg.classList.remove('visible');
+
+  const fields = {
+    longitude: document.getElementById('longitude').value,
+    latitude: document.getElementById('latitude').value,
+    housing_median_age: document.getElementById('housing_median_age').value,
+    total_rooms: document.getElementById('total_rooms').value,
+    total_bedrooms: document.getElementById('total_bedrooms').value,
+    population: document.getElementById('population').value,
+    households: document.getElementById('households').value,
+    median_income: document.getElementById('median_income').value,
+    ocean_proximity: document.getElementById('ocean_proximity').value
+  };
+
+  if (!fields.longitude || !fields.latitude || !fields.median_income) {
+    errorMsg.textContent = 'Please fill in at least Longitude, Latitude, and Median Income.';
+    errorMsg.classList.add('visible');
+    return;
+  }
+
+  btn.disabled = true;
+  btnText.innerHTML = '';
+  btn.innerHTML = '<div class="spinner"></div><span>Predicting…</span>';
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fields)
+    });
+
+    const data = await response.json();
+
+    if (data.status === 'success') {
+      const price = data.prediction;
+      document.getElementById('resultPrice').textContent = '$' + price.toLocaleString('en-US', {maximumFractionDigits: 0});
+
+      const income = parseFloat(fields.median_income) * 10000;
+      const ratio = (price / income).toFixed(1);
+      const pricePerRoom = fields.total_rooms ? Math.round(price / parseFloat(fields.total_rooms)) : 'N/A';
+      const category = price < 150000 ? '🟢 Affordable' : price < 300000 ? '🟡 Moderate' : price < 500000 ? '🟠 High' : '🔴 Premium';
+
+      document.getElementById('resultMeta').innerHTML = `
+        <div class="meta-chip"><div class="chip-label">Category</div><div class="chip-val">${category}</div></div>
+        <div class="meta-chip"><div class="chip-label">Price/Income Ratio</div><div class="chip-val">${ratio}×</div></div>
+        <div class="meta-chip"><div class="chip-label">Est. Price/Room</div><div class="chip-val">$${pricePerRoom.toLocaleString ? pricePerRoom.toLocaleString('en-US') : pricePerRoom}</div></div>
+        <div class="meta-chip"><div class="chip-label">Ocean Proximity</div><div class="chip-val">${fields.ocean_proximity}</div></div>
+      `;
+      resultPanel.classList.add('visible');
+      resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      throw new Error(data.error || 'Prediction failed');
+    }
+  } catch (err) {
+    if (err.name === 'TypeError' && err.message.includes('fetch')) {
+      errorMsg.textContent = '⚠️ Cannot connect to backend. Make sure Flask server is running: python app.py';
+    } else {
+      errorMsg.textContent = '⚠️ Error: ' + err.message;
+    }
+    errorMsg.classList.add('visible');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span class="btn-icon">✦</span><span id="btnText">Predict House Price</span>';
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.tagName !== 'SELECT') predict();
+});
+</script>
+</body>
+</html>
